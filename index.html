@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Will You Be My Valentine?</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Pacifico', cursive;
+      background: linear-gradient(135deg, #fff5f7 0%, #ffe4ec 100%);
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    .question-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px;
+      text-align: center;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 8vw, 4rem);
+      color: #ee4266;
+      text-shadow: 2px 2px 4px rgba(238, 66, 102, 0.3);
+      margin-bottom: 50px;
+    }
+
+    .button-container {
+      display: flex;
+      gap: 30px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    button {
+      font-family: 'Pacifico', cursive;
+      font-size: 1.5rem;
+      padding: 15px 40px;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      min-width: 150px;
+      min-height: 60px;
+    }
+
+    #yes-btn {
+      background: linear-gradient(135deg, #ff69b4 0%, #ff1493 100%);
+      color: white;
+      box-shadow: 0 4px 15px rgba(255, 105, 180, 0.4);
+    }
+
+    #yes-btn:hover {
+      transform: scale(1.1);
+      box-shadow: 0 6px 25px rgba(255, 105, 180, 0.6);
+    }
+
+    #no-btn {
+      background: linear-gradient(135deg, #ffa5c3 0%, #ff8fab 100%);
+      color: white;
+      box-shadow: 0 4px 15px rgba(255, 143, 171, 0.4);
+      transition: left 0.3s ease, top 0.3s ease, transform 0.3s ease;
+    }
+
+    #no-btn:hover {
+      transform: scale(0.95);
+    }
+
+    .celebration-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #fff0f3 0%, #ffd6e0 100%);
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      gap: 10px;
+      z-index: 100;
+      overflow: hidden;
+    }
+
+    .celebration-overlay h1 {
+      font-size: clamp(1.8rem, 6vw, 3.5rem);
+      color: #ee4266;
+      animation: pulse 1s ease-in-out infinite;
+      margin-bottom: 30px;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+
+    .slideshow-container {
+      position: relative;
+      width: 90%;
+      max-width: 500px;
+      aspect-ratio: 1;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 10px 40px rgba(238, 66, 102, 0.3);
+      background: #fff;
+      transform: translateY(100vh);
+      animation: popUp 0.8s ease-out 0.5s forwards;
+    }
+
+    @keyframes popUp {
+      0% {
+        transform: translateY(100vh) scale(0.8);
+        opacity: 0;
+      }
+      70% {
+        transform: translateY(-20px) scale(1.02);
+      }
+      100% {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+      }
+    }
+
+    .slide {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      transition: opacity 0.5s ease-in-out;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #fff;
+    }
+
+    .slide.active {
+      opacity: 1;
+    }
+
+    .slide img,
+    .slide video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .slideshow-nav {
+      position: absolute;
+      bottom: 15px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 10px;
+      z-index: 10;
+    }
+
+    .slideshow-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.5);
+      border: 2px solid white;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .slideshow-dot.active {
+      background: #ff69b4;
+      transform: scale(1.2);
+    }
+
+    .slideshow-arrow {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      background: rgba(255, 255, 255, 0.3);
+      border: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 0.7rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+      z-index: 10;
+      color: rgba(0, 0, 0, 0.5);
+    }
+
+    .slideshow-arrow:hover {
+      background: rgba(255, 255, 255, 0.6);
+      color: #ff69b4;
+    }
+
+    .slideshow-arrow.prev {
+      left: 8px;
+    }
+
+    .slideshow-arrow.next {
+      right: 8px;
+    }
+
+    #flying-ted-container {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .flying-ted {
+      position: absolute;
+      width: 150px;
+      height: 150px;
+      background-size: contain;
+      background-repeat: no-repeat;
+      background-position: center;
+      animation: flyAround 12s ease-in-out infinite;
+      opacity: 0.5;
+      filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.2));
+    }
+
+    .flying-ted:nth-child(2) {
+      animation: flyAround2 15s ease-in-out infinite;
+      animation-delay: -4s;
+      width: 120px;
+      height: 120px;
+      opacity: 0.35;
+    }
+
+    .flying-ted:nth-child(3) {
+      animation: flyAround3 18s ease-in-out infinite;
+      animation-delay: -8s;
+      width: 100px;
+      height: 100px;
+      opacity: 0.25;
+    }
+
+    @keyframes flyAround {
+      0% { transform: translate(-100px, 20vh) rotate(-10deg) scaleX(1); }
+      50% { transform: translate(calc(100vw + 100px), 50vh) rotate(10deg) scaleX(1); }
+      50.01% { transform: translate(calc(100vw + 100px), 50vh) rotate(10deg) scaleX(-1); }
+      100% { transform: translate(-100px, 30vh) rotate(-5deg) scaleX(-1); }
+    }
+
+    @keyframes flyAround2 {
+      0% { transform: translate(calc(100vw + 50px), 60vh) rotate(5deg) scaleX(-1); }
+      50% { transform: translate(-100px, 20vh) rotate(-10deg) scaleX(-1); }
+      50.01% { transform: translate(-100px, 20vh) rotate(-10deg) scaleX(1); }
+      100% { transform: translate(calc(100vw + 50px), 40vh) rotate(8deg) scaleX(1); }
+    }
+
+    @keyframes flyAround3 {
+      0% { transform: translate(-80px, 70vh) rotate(-5deg) scaleX(1); }
+      33% { transform: translate(50vw, 10vh) rotate(15deg) scaleX(1); }
+      66% { transform: translate(calc(100vw + 80px), 60vh) rotate(-8deg) scaleX(1); }
+      66.01% { transform: translate(calc(100vw + 80px), 60vh) rotate(-8deg) scaleX(-1); }
+      100% { transform: translate(-80px, 40vh) rotate(5deg) scaleX(-1); }
+    }
+
+    #play-game-btn {
+      margin-top: 20px;
+      background: linear-gradient(135deg, #ff69b4 0%, #ff1493 100%);
+      color: white;
+      font-size: 1.2rem;
+      padding: 12px 30px;
+      min-width: auto;
+      min-height: auto;
+      box-shadow: 0 4px 15px rgba(255, 105, 180, 0.4);
+      opacity: 0;
+      animation: fadeIn 0.5s ease-out 1.3s forwards;
+    }
+
+    #play-game-btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 6px 25px rgba(255, 105, 180, 0.6);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Flappy Ted Game Styles */
+    #game-container {
+      display: none;
+      position: relative;
+      width: 90%;
+      max-width: 400px;
+      aspect-ratio: 3/4;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 10px 40px rgba(238, 66, 102, 0.3);
+      background: linear-gradient(180deg, #87CEEB 0%, #E0F6FF 100%);
+    }
+
+    #game-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #game-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 240, 243, 0.9);
+      z-index: 10;
+    }
+
+    #game-overlay.hidden {
+      display: none;
+    }
+
+    #game-overlay h2 {
+      font-size: 2rem;
+      color: #ee4266;
+      margin-bottom: 10px;
+    }
+
+    #game-overlay p {
+      font-size: 1rem;
+      color: #ff69b4;
+      margin-bottom: 20px;
+    }
+
+    #game-overlay .score-display {
+      font-size: 1.5rem;
+      color: #ee4266;
+      margin-bottom: 20px;
+    }
+
+    #start-game-btn, #restart-game-btn, #back-to-slides-btn {
+      font-family: 'Pacifico', cursive;
+      font-size: 1rem;
+      padding: 10px 25px;
+      margin: 5px;
+      border: none;
+      border-radius: 25px;
+      cursor: pointer;
+      background: linear-gradient(135deg, #ff69b4 0%, #ff1493 100%);
+      color: white;
+      box-shadow: 0 4px 15px rgba(255, 105, 180, 0.4);
+      transition: all 0.3s ease;
+    }
+
+    #start-game-btn:hover, #restart-game-btn:hover, #back-to-slides-btn:hover {
+      transform: scale(1.05);
+    }
+
+    #back-to-slides-btn {
+      background: linear-gradient(135deg, #ffa5c3 0%, #ff8fab 100%);
+    }
+
+    #hearts-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 99;
+    }
+
+    .heart {
+      position: absolute;
+      bottom: -50px;
+      font-size: 30px;
+      animation: floatUp 4s ease-in forwards;
+      pointer-events: none;
+    }
+
+    @keyframes floatUp {
+      0% {
+        transform: translateY(0) rotate(0deg);
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(-100vh) rotate(20deg);
+        opacity: 0;
+      }
+    }
+
+    @media (max-width: 480px) {
+      button {
+        font-size: 1.2rem;
+        padding: 12px 30px;
+        min-width: 120px;
+        min-height: 50px;
+      }
+
+      .button-container {
+        gap: 20px;
+      }
+
+      .celebration-overlay h1 {
+        margin-bottom: 20px;
+      }
+
+      .slideshow-container {
+        width: 95%;
+        max-width: none;
+      }
+
+      .slideshow-arrow {
+        width: 24px;
+        height: 24px;
+        font-size: 0.65rem;
+      }
+
+      .slideshow-dot {
+        width: 10px;
+        height: 10px;
+      }
+
+      #play-game-btn {
+        font-size: 1rem;
+        padding: 10px 20px;
+      }
+
+      #game-container {
+        width: 95%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="question-container" id="question-container">
+    <h1>Will you be my Valentine?</h1>
+    <div class="button-container">
+      <button id="yes-btn">Yes</button>
+      <button id="no-btn">No</button>
+    </div>
+  </div>
+
+  <div class="celebration-overlay" id="celebration-overlay">
+    <div id="flying-ted-container">
+      <div class="flying-ted"></div>
+      <div class="flying-ted"></div>
+      <div class="flying-ted"></div>
+    </div>
+    <h1>Yay! I knew you'd say yes!</h1>
+    <p id="dodge-counter" style="font-size: 1rem; color: #ff69b4; margin-bottom: 10px; opacity: 0; transition: opacity 0.5s;"></p>
+    <div class="slideshow-container" id="slideshow">
+      <div class="slide active">
+        <img src="media/lib%26tommy.jpg" alt="Us">
+      </div>
+      <div class="slide">
+        <img src="media/lib%26tommy1.jpg" alt="Us">
+      </div>
+      <div class="slide">
+        <img src="media/lib%26tommy4.jpg" alt="Us">
+      </div>
+      <div class="slide">
+        <img src="media/lib%26tommy5.jpg" alt="Us">
+      </div>
+      <div class="slide">
+        <video src="media/lib%26tommy3.mp4" loop muted playsinline></video>
+      </div>
+      <button class="slideshow-arrow prev" onclick="changeSlide(-1)">&#10094;</button>
+      <button class="slideshow-arrow next" onclick="changeSlide(1)">&#10095;</button>
+      <div class="slideshow-nav" id="slideshow-nav"></div>
+    </div>
+    <button id="play-game-btn">Play Flappy Ted</button>
+
+    <!-- Flappy Ted Game -->
+    <div id="game-container">
+      <canvas id="game-canvas"></canvas>
+      <div id="game-overlay">
+        <h2>Flappy Ted</h2>
+        <p>Tap or press space to fly!</p>
+        <button id="start-game-btn">Start Game</button>
+        <button id="back-to-slides-btn">Back to Photos</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="hearts-container"></div>
+
+  <script>
+    const noButton = document.getElementById('no-btn');
+    const yesButton = document.getElementById('yes-btn');
+    const questionContainer = document.getElementById('question-container');
+    const celebrationOverlay = document.getElementById('celebration-overlay');
+    const heartsContainer = document.getElementById('hearts-container');
+
+    const messages = [
+      "No",
+      "Are you sure?",
+      "Think again!",
+      "Pretty please?",
+      "Give me a chance!",
+      "Don't be mean!"
+    ];
+    let escapeCount = 0;
+
+    function moveNoButton() {
+      const buttonWidth = noButton.offsetWidth;
+      const buttonHeight = noButton.offsetHeight;
+      const maxX = window.innerWidth - buttonWidth - 20;
+      const maxY = window.innerHeight - buttonHeight - 20;
+
+      let newX = Math.random() * maxX;
+      let newY = Math.random() * maxY;
+
+      // Ensure minimum distance from edges
+      newX = Math.max(20, newX);
+      newY = Math.max(20, newY);
+
+      noButton.style.position = 'fixed';
+      noButton.style.left = newX + 'px';
+      noButton.style.top = newY + 'px';
+
+      // Update text with funny escalation
+      escapeCount++;
+      if (escapeCount < messages.length) {
+        noButton.textContent = messages[escapeCount];
+      }
+    }
+
+    // Mouse hover handler
+    noButton.addEventListener('mouseenter', moveNoButton);
+
+    // Touch support for mobile
+    noButton.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      moveNoButton();
+    }, { passive: false });
+
+    // Yes button click handler
+    yesButton.addEventListener('click', () => {
+      // Hide question, show celebration
+      questionContainer.style.display = 'none';
+      celebrationOverlay.style.display = 'flex';
+
+      // Hide the No button if it's floating around
+      noButton.style.display = 'none';
+
+      // Fire confetti bursts
+      confetti({
+        particleCount: 100,
+        spread: 70,
+        origin: { y: 0.6 }
+      });
+
+      setTimeout(() => {
+        confetti({
+          particleCount: 50,
+          angle: 60,
+          spread: 55,
+          origin: { x: 0 }
+        });
+      }, 250);
+
+      setTimeout(() => {
+        confetti({
+          particleCount: 50,
+          angle: 120,
+          spread: 55,
+          origin: { x: 1 }
+        });
+      }, 400);
+
+      // Start hearts animation
+      createFloatingHearts();
+
+      // Start flying Ted flapping animation
+      startFlyingTedAnimation();
+
+      // Show dodge counter if they tried to click No
+      if (escapeCount > 0) {
+        const dodgeCounter = document.getElementById('dodge-counter');
+        const attempts = escapeCount === 1 ? 'once' : `${escapeCount} times`;
+        dodgeCounter.textContent = `(You tried to say no ${attempts}... nice try!)`;
+        setTimeout(() => {
+          dodgeCounter.style.opacity = '1';
+        }, 1500);
+      }
+
+      // Start slideshow after pop-up animation
+      setTimeout(startSlideshow, 1300);
+    });
+
+    function createFloatingHearts() {
+      const heartEmojis = ['❤️', '💕', '💖', '💗', '💓', '💘', '💝'];
+
+      for (let i = 0; i < 20; i++) {
+        setTimeout(() => {
+          const heart = document.createElement('div');
+          heart.className = 'heart';
+          heart.textContent = heartEmojis[Math.floor(Math.random() * heartEmojis.length)];
+          heart.style.left = Math.random() * 100 + '%';
+          heart.style.animationDuration = (3 + Math.random() * 2) + 's';
+          heart.style.fontSize = (20 + Math.random() * 30) + 'px';
+          heartsContainer.appendChild(heart);
+
+          // Remove heart after animation completes
+          setTimeout(() => {
+            heart.remove();
+          }, 5000);
+        }, i * 300);
+      }
+
+      // Continue creating hearts
+      setTimeout(() => createFloatingHearts(), 6000);
+    }
+
+    // Handle window resize to keep No button in bounds
+    window.addEventListener('resize', () => {
+      if (noButton.style.position === 'fixed') {
+        const rect = noButton.getBoundingClientRect();
+        const maxX = window.innerWidth - noButton.offsetWidth - 20;
+        const maxY = window.innerHeight - noButton.offsetHeight - 20;
+
+        if (rect.left > maxX) {
+          noButton.style.left = maxX + 'px';
+        }
+        if (rect.top > maxY) {
+          noButton.style.top = maxY + 'px';
+        }
+      }
+    });
+
+    // Slideshow functionality
+    const slides = document.querySelectorAll('.slide');
+    const navContainer = document.getElementById('slideshow-nav');
+    let currentSlide = 0;
+    let slideInterval;
+
+    // Create navigation dots
+    slides.forEach((_, index) => {
+      const dot = document.createElement('div');
+      dot.className = 'slideshow-dot' + (index === 0 ? ' active' : '');
+      dot.onclick = () => goToSlide(index);
+      navContainer.appendChild(dot);
+    });
+
+    const dots = document.querySelectorAll('.slideshow-dot');
+
+    function updateSlide() {
+      slides.forEach((slide, index) => {
+        slide.classList.remove('active');
+        dots[index].classList.remove('active');
+        // Pause videos when not active
+        const video = slide.querySelector('video');
+        if (video) {
+          video.pause();
+          video.currentTime = 0;
+        }
+      });
+
+      slides[currentSlide].classList.add('active');
+      dots[currentSlide].classList.add('active');
+
+      // Play video if current slide has one
+      const activeVideo = slides[currentSlide].querySelector('video');
+      if (activeVideo) {
+        activeVideo.play();
+      }
+    }
+
+    function changeSlide(direction) {
+      currentSlide += direction;
+      if (currentSlide >= slides.length) currentSlide = 0;
+      if (currentSlide < 0) currentSlide = slides.length - 1;
+      updateSlide();
+      resetInterval();
+    }
+
+    function goToSlide(index) {
+      currentSlide = index;
+      updateSlide();
+      resetInterval();
+    }
+
+    function resetInterval() {
+      clearInterval(slideInterval);
+      slideInterval = setInterval(() => changeSlide(1), 4000);
+    }
+
+    function startSlideshow() {
+      slideInterval = setInterval(() => changeSlide(1), 4000);
+    }
+
+    // Flying Ted flapping animation
+    let flyingTedFrame = 0;
+    let flyingTedInterval;
+    function startFlyingTedAnimation() {
+      const flyingTeds = document.querySelectorAll('.flying-ted');
+      const tedUrls = ['flappy-ted/ted1.png', 'flappy-ted/ted2.png', 'flappy-ted/ted3.png'];
+
+      flyingTedInterval = setInterval(() => {
+        flyingTedFrame = (flyingTedFrame + 1) % 3;
+        flyingTeds.forEach((ted, index) => {
+          // Offset each ted's frame so they don't all flap in sync
+          const frame = (flyingTedFrame + index) % 3;
+          ted.style.backgroundImage = `url('${tedUrls[frame]}')`;
+        });
+      }, 150);
+    }
+
+    // Flappy Ted Game
+    const playGameBtn = document.getElementById('play-game-btn');
+    const gameContainer = document.getElementById('game-container');
+    const slideshow = document.getElementById('slideshow');
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+    const gameOverlay = document.getElementById('game-overlay');
+    const startGameBtn = document.getElementById('start-game-btn');
+    const backToSlidesBtn = document.getElementById('back-to-slides-btn');
+
+    // Load Ted images
+    const tedImages = [];
+    let imagesLoaded = 0;
+    for (let i = 1; i <= 3; i++) {
+      const img = new Image();
+      img.src = `flappy-ted/ted${i}.png`;
+      img.onload = () => imagesLoaded++;
+      tedImages.push(img);
+    }
+
+    // Game state
+    let gameRunning = false;
+    let gameOver = false;
+    let score = 0;
+    let highScore = 0;
+    let scaryMode = false;
+    let ted = { x: 50, y: 200, velocity: 0, width: 60, height: 60, drawSize: 140, frame: 0 };
+    let pipes = [];
+    let frameCount = 0;
+    let animationId;
+
+    // Game settings
+    const gravity = 0.15;
+    const jumpStrength = -4;
+    const pipeWidth = 60;
+    const pipeGap = 260;
+    const pipeSpeed = 1.8;
+
+    function resizeCanvas() {
+      const container = gameContainer;
+      canvas.width = container.clientWidth;
+      canvas.height = container.clientHeight;
+    }
+
+    function resetGame() {
+      ted = { x: 50, y: canvas.height / 2, velocity: 0, width: 60, height: 60, drawSize: 140, frame: 0 };
+      pipes = [];
+      score = 0;
+      frameCount = 0;
+      gameOver = false;
+      scaryMode = false;
+    }
+
+    function jump() {
+      if (!gameRunning || gameOver) return;
+      ted.velocity = jumpStrength;
+    }
+
+    function createPipe() {
+      const minHeight = 50;
+      const maxHeight = canvas.height - pipeGap - minHeight;
+      const topHeight = Math.random() * (maxHeight - minHeight) + minHeight;
+      pipes.push({
+        x: canvas.width,
+        topHeight: topHeight,
+        passed: false
+      });
+    }
+
+    function drawTed() {
+      const img = tedImages[Math.floor(ted.frame / 18) % 3];
+      if (img.complete) {
+        ctx.save();
+        // Center the larger image on the smaller hitbox
+        const offsetX = (ted.drawSize - ted.width) / 2;
+        const offsetY = (ted.drawSize - ted.height) / 2;
+        ctx.translate(ted.x + ted.width / 2, ted.y + ted.height / 2);
+        // Rotate based on velocity
+        const rotation = Math.min(Math.max(ted.velocity * 3, -30), 45) * Math.PI / 180;
+        ctx.rotate(rotation);
+        ctx.drawImage(img, -ted.drawSize / 2, -ted.drawSize / 2, ted.drawSize, ted.drawSize);
+        ctx.restore();
+      }
+      ted.frame++;
+    }
+
+    function drawPipes() {
+      const pipeColor = scaryMode ? '#1a0a0a' : '#ff69b4';
+      const pipeCapColor = scaryMode ? '#330000' : '#ff1493';
+      ctx.fillStyle = pipeColor;
+      pipes.forEach(pipe => {
+        // Top pipe
+        ctx.fillRect(pipe.x, 0, pipeWidth, pipe.topHeight);
+        // Pipe cap top
+        ctx.fillStyle = pipeCapColor;
+        ctx.fillRect(pipe.x - 5, pipe.topHeight - 20, pipeWidth + 10, 20);
+        ctx.fillStyle = pipeColor;
+
+        // Bottom pipe
+        const bottomY = pipe.topHeight + pipeGap;
+        ctx.fillRect(pipe.x, bottomY, pipeWidth, canvas.height - bottomY);
+        // Pipe cap bottom
+        ctx.fillStyle = pipeCapColor;
+        ctx.fillRect(pipe.x - 5, bottomY, pipeWidth + 10, 20);
+        ctx.fillStyle = pipeColor;
+      });
+    }
+
+    function drawScore() {
+      ctx.fillStyle = scaryMode ? '#8B0000' : '#ee4266';
+      ctx.font = '30px Pacifico';
+      ctx.textAlign = 'center';
+      ctx.fillText(score, canvas.width / 2, 50);
+    }
+
+    function drawGround() {
+      ctx.fillStyle = scaryMode ? '#1a0a0a' : '#ffb6c1';
+      ctx.fillRect(0, canvas.height - 20, canvas.width, 20);
+      // Hearts/skulls pattern
+      ctx.fillStyle = scaryMode ? '#330000' : '#ff69b4';
+      for (let i = 0; i < canvas.width; i += 40) {
+        ctx.font = '15px serif';
+        ctx.fillText(scaryMode ? '💀' : '♥', i + 10, canvas.height - 5);
+      }
+    }
+
+    function checkCollision() {
+      // Ground and ceiling
+      if (ted.y + ted.height > canvas.height - 20 || ted.y < 0) {
+        return true;
+      }
+
+      // Pipes
+      for (let pipe of pipes) {
+        if (ted.x + ted.width > pipe.x && ted.x < pipe.x + pipeWidth) {
+          if (ted.y < pipe.topHeight || ted.y + ted.height > pipe.topHeight + pipeGap) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function update() {
+      if (!gameRunning || gameOver) return;
+
+      // Update Ted
+      ted.velocity += gravity;
+      ted.y += ted.velocity;
+
+      // Update pipes
+      pipes.forEach(pipe => {
+        pipe.x -= pipeSpeed;
+
+        // Score
+        if (!pipe.passed && pipe.x + pipeWidth < ted.x) {
+          pipe.passed = true;
+          score++;
+
+          // Mini confetti burst for each pipe passed
+          confetti({
+            particleCount: 15,
+            spread: 30,
+            origin: { x: 0.3, y: 0.5 },
+            colors: scaryMode ? ['#8B0000', '#330000', '#1a0a0a'] : ['#ff69b4', '#ff1493', '#ee4266']
+          });
+
+          // Trigger scary mode at score > 5, back to normal at score > 10
+          if (score > 5 && score <= 10) {
+            scaryMode = true;
+          } else if (score > 10) {
+            scaryMode = false;
+            // Big celebration for surviving scary mode!
+            confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+          }
+        }
+      });
+
+      // Remove off-screen pipes
+      pipes = pipes.filter(pipe => pipe.x + pipeWidth > 0);
+
+      // Create new pipes
+      if (frameCount % 160 === 0) {
+        createPipe();
+      }
+
+      // Check collision
+      if (checkCollision()) {
+        gameOver = true;
+        if (score > highScore) highScore = score;
+        showGameOver();
+      }
+
+      frameCount++;
+    }
+
+    function draw() {
+      // Clear and draw background
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Sky gradient
+      const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      if (scaryMode) {
+        gradient.addColorStop(0, '#0a0000');
+        gradient.addColorStop(1, '#1a0505');
+      } else {
+        gradient.addColorStop(0, '#87CEEB');
+        gradient.addColorStop(1, '#E0F6FF');
+      }
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Draw clouds or scary fog
+      if (scaryMode) {
+        ctx.fillStyle = 'rgba(50, 0, 0, 0.3)';
+      } else {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+      }
+      ctx.beginPath();
+      ctx.arc(100 - (frameCount * 0.5) % (canvas.width + 100), 60, 30, 0, Math.PI * 2);
+      ctx.arc(130 - (frameCount * 0.5) % (canvas.width + 100), 50, 25, 0, Math.PI * 2);
+      ctx.arc(70 - (frameCount * 0.5) % (canvas.width + 100), 55, 20, 0, Math.PI * 2);
+      ctx.fill();
+
+      drawGround();
+      drawPipes();
+      drawTed();
+      drawScore();
+    }
+
+    function gameLoop() {
+      update();
+      draw();
+      if (gameRunning && !gameOver) {
+        animationId = requestAnimationFrame(gameLoop);
+      }
+    }
+
+    function showGameOver() {
+      const isNewHighScore = score >= highScore && score > 0;
+      gameOverlay.classList.remove('hidden');
+      gameOverlay.innerHTML = `
+        <h2>${isNewHighScore ? 'New High Score!' : 'Game Over!'}</h2>
+        <div class="score-display">Score: ${score}</div>
+        <p>High Score: ${highScore}</p>
+        <button id="restart-game-btn" onclick="restartGame()">Play Again</button>
+        <button id="back-to-slides-btn" onclick="backToSlides()">Back to Photos</button>
+      `;
+
+      // Celebrate new high score
+      if (isNewHighScore && score > 0) {
+        confetti({ particleCount: 80, spread: 60, origin: { y: 0.7 } });
+      }
+    }
+
+    function restartGame() {
+      gameOverlay.classList.add('hidden');
+      resetGame();
+      gameRunning = true;
+      gameLoop();
+    }
+
+    function startGame() {
+      resizeCanvas();
+      resetGame();
+      gameOverlay.classList.add('hidden');
+      gameRunning = true;
+      gameLoop();
+    }
+
+    function backToSlides() {
+      gameRunning = false;
+      gameOver = false;
+      cancelAnimationFrame(animationId);
+      gameContainer.style.display = 'none';
+      slideshow.style.display = 'block';
+      slideshow.style.animation = 'none';
+      slideshow.offsetHeight; // Trigger reflow
+      slideshow.style.animation = 'popUp 0.5s ease-out forwards';
+      playGameBtn.style.display = 'block';
+      startSlideshow();
+    }
+
+    // Event listeners
+    playGameBtn.addEventListener('click', () => {
+      clearInterval(slideInterval);
+      slideshow.style.display = 'none';
+      playGameBtn.style.display = 'none';
+      gameContainer.style.display = 'block';
+      gameOverlay.classList.remove('hidden');
+      gameOverlay.innerHTML = `
+        <h2>Flappy Ted</h2>
+        <p>Tap or press space to fly!</p>
+        <button id="start-game-btn" onclick="startGame()">Start Game</button>
+        <button id="back-to-slides-btn" onclick="backToSlides()">Back to Photos</button>
+      `;
+      resizeCanvas();
+    });
+
+    // Game controls
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && gameRunning && !gameOver) {
+        e.preventDefault();
+        jump();
+      }
+    });
+
+    canvas.addEventListener('click', jump);
+    canvas.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      jump();
+    }, { passive: false });
+
+    // Handle resize
+    window.addEventListener('resize', () => {
+      if (gameContainer.style.display === 'block') {
+        resizeCanvas();
+      }
+    });
+  </script>
+</body>
+</html>
